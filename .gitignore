@@ -1,0 +1,5 @@
+# Compiled CAN26 test executables
+/test_pid_config_*
+/test_limit_switch
+/test_limit_switch_ack
+/test_pid_mock

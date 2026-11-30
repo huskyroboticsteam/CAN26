@@ -25,6 +25,60 @@ inline static CANPacket_t CANMotorPacket_LimitSwitchAlert(CANDevice_t sender, CA
     };
 }
 
+
+/**
+ * Acknowledges a limit-switch alert.
+ *
+ * motorID: identifies the switch/motor
+ * switchStatus: reported switch state
+ * failure: true if the alert was rejected
+ */
+inline static CANPacket_t CANMotorPacket_LimitSwitchAck(
+    CANDevice_t sender,
+    CANDevice_t device,
+    uint8_t motorID,
+    bool switchStatus,
+    bool failure
+) {
+    return (CANPacket_t){
+        .device = device,
+        .contentsLength = 3,
+        .command = CAN_COMMAND_ID__LIMIT_SWITCH_ACK,
+        .senderUUID = (CANDeviceUUID_t)sender.deviceUUID,
+        .contents = {
+            motorID,
+            (uint8_t)switchStatus,
+            (uint8_t)failure
+        }
+    };
+}
+
+
+/**
+ * Constructs a limit-switch alert that requests
+ * an application-level acknowledgment.
+ */
+inline static CANPacket_t
+CANMotorPacket_LimitSwitchAlertRequestAck(
+    CANDevice_t sender,
+    CANDevice_t device,
+    uint8_t motorID,
+    bool switchStatus
+) {
+    CANPacket_t packet =
+        CANMotorPacket_LimitSwitchAlert(
+            sender,
+            device,
+            motorID,
+            switchStatus
+        );
+
+    packet.command = CAN_ACK(packet.command);
+
+    return packet;
+}
+
+
 // DC Motors
 
 // Stepper Motors
@@ -136,6 +190,109 @@ inline static CANPacket_t CANMotorPacket_BLDC_DirectWrite(CANDevice_t sender, CA
     CANStoreUInt32(result.contents + 2, value);
     return result;
 }
+
+
+/**
+ * Constructs a packet to write a configuration
+ * value to a BLDC controller.
+ */
+inline static CANPacket_t CANMotorPacket_BLDC_ConfigWrite(
+    CANDevice_t sender,
+    CANDevice_t device,
+    uint8_t controllerID,
+    uint8_t configID,
+    float value
+) {
+    CANPacket_t packet = {
+        .device = device,
+        .contentsLength = 6,
+        .command = CAN_COMMAND_ID__BLDC_CONFIG_WRITE,
+        .senderUUID = (CANDeviceUUID_t)sender.deviceUUID,
+        .contents = {controllerID, configID}
+    };
+
+    CANStoreFloat32(packet.contents + 2, value);
+
+    return packet;
+}
+
+
+
+/**
+ * Constructs a request to read a BLDC
+ * controller configuration parameter.
+ */
+inline static CANPacket_t CANMotorPacket_BLDC_ConfigRead(
+    CANDevice_t sender,
+    CANDevice_t device,
+    uint8_t controllerID,
+    uint8_t configID
+) {
+    return (CANPacket_t){
+        .device = device,
+        .contentsLength = 2,
+        .command = CAN_ACK(CAN_COMMAND_ID__BLDC_CONFIG_READ),
+        .senderUUID = (CANDeviceUUID_t)sender.deviceUUID,
+        .contents = {controllerID, configID}
+    };
+}
+
+
+/**
+ * Constructs a response containing the value
+ * of a BLDC configuration parameter.
+ */
+inline static CANPacket_t CANMotorPacket_BLDC_ConfigValue(
+    CANDevice_t sender,
+    CANDevice_t device,
+    uint8_t controllerID,
+    uint8_t configID,
+    float value
+) {
+    CANPacket_t packet = {
+        .device = device,
+        .contentsLength = 6,
+        .command = CAN_COMMAND_ID__BLDC_CONFIG_VALUE,
+        .senderUUID = (CANDeviceUUID_t)sender.deviceUUID,
+        .contents = {controllerID, configID}
+    };
+
+    CANStoreFloat32(packet.contents + 2, value);
+
+    return packet;
+}
+
+
+#define CAN_BLDC_CONFIG_ERROR_INVALID_CONTROLLER 0x01
+#define CAN_BLDC_CONFIG_ERROR_INVALID_CONFIG     0x02
+#define CAN_BLDC_CONFIG_ERROR_INVALID_VALUE      0x03
+#define CAN_BLDC_CONFIG_ERROR_READ_ONLY          0x04
+#define CAN_BLDC_CONFIG_ERROR_BUSY               0x05
+
+/**
+ * Constructs a response indicating that a
+ * BLDC configuration request failed.
+ */
+inline static CANPacket_t CANMotorPacket_BLDC_ConfigError(
+    CANDevice_t sender,
+    CANDevice_t device,
+    uint8_t controllerID,
+    uint8_t configID,
+    uint8_t errorCode
+) {
+    return (CANPacket_t){
+        .device = device,
+        .contentsLength = 3,
+        .command = CAN_COMMAND_ID__BLDC_CONFIG_ERROR,
+        .senderUUID = (CANDeviceUUID_t)sender.deviceUUID,
+        .contents = {
+            controllerID,
+            configID,
+            errorCode
+        }
+    };
+}
+
 
 /**
  * Constructs a packet to request to directly read from ODrive registers (to read the endpointID register)

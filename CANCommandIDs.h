@@ -27,3 +27,16 @@
 #define CAN_COMMAND_ID__SERVO_ANGLE                ((CANCommand_t) 0x18)
 #define CAN_COMMAND_ID__POWER_STATUS              ((CANCommand_t)0x19)
 #define CAN_COMMAND_ID__POWER_STATUS_GET          ((CANCommand_t)0x1a)
+
+
+// Proposed ID: confirm before merging
+// PID configuration write (provisional ID)
+#define CAN_COMMAND_ID__BLDC_CONFIG_WRITE         ((CANCommand_t)0x1B)
+
+// tells STM32 read a config value (PID) from a BLDC controller
+#define CAN_COMMAND_ID__BLDC_CONFIG_READ          ((CANCommand_t)0x1C)
+#define CAN_COMMAND_ID__BLDC_CONFIG_VALUE         ((CANCommand_t)0x1D)
+#define CAN_COMMAND_ID__BLDC_CONFIG_ERROR         ((CANCommand_t)0x1E)
+
+// Proposed limit-switch acknowledgment command.
+#define CAN_COMMAND_ID__LIMIT_SWITCH_ACK        ((CANCommand_t)0x1F)

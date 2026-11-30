@@ -5,6 +5,7 @@
  */
 
 #include "Motor.h"
+#include <stddef.h>
 
 // General
 
@@ -252,3 +253,187 @@ CANMotorPacket_BLDC_SetAxisState_Decode(const CANPacket_t *packet) {
         .axisState = axisState
     };
 }
+
+
+typedef struct {
+    CANDevice_t sender;
+    CANDevice_t receiver;
+    uint8_t controllerID;
+    uint8_t configID;
+    float value;
+} CANMotorPacket_BLDC_ConfigWrite_Decoded_t;
+
+
+/**
+ * Decodes a BLDC configuration write packet.
+ *
+ * The caller must first verify the command
+ * and expected packet length.
+ */
+inline static CANMotorPacket_BLDC_ConfigWrite_Decoded_t
+CANMotorPacket_BLDC_ConfigWrite_Decode(
+    const CANPacket_t *packet
+) {
+    return (CANMotorPacket_BLDC_ConfigWrite_Decoded_t){
+        .sender = (CANDevice_t){
+            .deviceUUID = packet->senderUUID
+        },
+        .receiver = packet->device,
+        .controllerID = packet->contents[0],
+        .configID = packet->contents[1],
+        .value = CANLoadFloat32(packet->contents + 2)
+    };
+}
+
+
+typedef struct {
+    CANDevice_t sender;
+    CANDevice_t receiver;
+    uint8_t controllerID;
+    uint8_t configID;
+} CANMotorPacket_BLDC_ConfigRead_Decoded_t;
+
+inline static CANMotorPacket_BLDC_ConfigRead_Decoded_t
+CANMotorPacket_BLDC_ConfigRead_Decode(
+    const CANPacket_t *packet
+) {
+    return (CANMotorPacket_BLDC_ConfigRead_Decoded_t){
+        .sender = (CANDevice_t){
+            .deviceUUID = packet->senderUUID
+        },
+        .receiver = packet->device,
+        .controllerID = packet->contents[0],
+        .configID = packet->contents[1]
+    };
+}
+
+
+typedef struct {
+    CANDevice_t sender;
+    CANDevice_t receiver;
+    uint8_t controllerID;
+    uint8_t configID;
+    float value;
+} CANMotorPacket_BLDC_ConfigValue_Decoded_t;
+
+inline static CANMotorPacket_BLDC_ConfigValue_Decoded_t
+CANMotorPacket_BLDC_ConfigValue_Decode(
+    const CANPacket_t *packet
+) {
+    return (CANMotorPacket_BLDC_ConfigValue_Decoded_t){
+        .sender = (CANDevice_t){
+            .deviceUUID = packet->senderUUID
+        },
+        .receiver = packet->device,
+        .controllerID = packet->contents[0],
+        .configID = packet->contents[1],
+        .value = CANLoadFloat32(packet->contents + 2)
+    };
+}
+
+
+typedef struct {
+    CANDevice_t sender;
+    CANDevice_t receiver;
+    uint8_t controllerID;
+    uint8_t configID;
+    uint8_t errorCode;
+} CANMotorPacket_BLDC_ConfigError_Decoded_t;
+
+inline static CANMotorPacket_BLDC_ConfigError_Decoded_t
+CANMotorPacket_BLDC_ConfigError_Decode(
+    const CANPacket_t *packet
+) {
+    return (CANMotorPacket_BLDC_ConfigError_Decoded_t){
+        .sender = (CANDevice_t){
+            .deviceUUID = packet->senderUUID
+        },
+        .receiver = packet->device,
+        .controllerID = packet->contents[0],
+        .configID = packet->contents[1],
+        .errorCode = packet->contents[2]
+    };
+}
+
+inline static bool CANMotorPacket_BLDC_ConfigError_IsValid(
+    const CANPacket_t *packet
+) {
+    return packet != NULL &&
+           packet->command == CAN_COMMAND_ID__BLDC_CONFIG_ERROR &&
+           packet->contentsLength == 3;
+}
+
+/**
+ * Checks whether a packet has the expected
+ * format for a BLDC configuration write.
+ */
+inline static bool CANMotorPacket_BLDC_ConfigWrite_IsValid(
+    const CANPacket_t *packet
+) {
+    return packet != NULL &&
+           packet->command == CAN_COMMAND_ID__BLDC_CONFIG_WRITE &&
+           packet->contentsLength == 6;
+}
+
+/**
+ * Validates a configuration read request.
+ */
+inline static bool CANMotorPacket_BLDC_ConfigRead_IsValid(
+    const CANPacket_t *packet
+) {
+    return packet != NULL &&
+           packet->command == CAN_ACK(CAN_COMMAND_ID__BLDC_CONFIG_READ) &&
+           packet->contentsLength == 2;
+}
+
+/**
+ * Validates a configuration value response.
+ */
+inline static bool CANMotorPacket_BLDC_ConfigValue_IsValid(
+    const CANPacket_t *packet
+) {
+    return packet != NULL &&
+           packet->command == CAN_COMMAND_ID__BLDC_CONFIG_VALUE &&
+           packet->contentsLength == 6;
+}
+
+
+typedef struct {
+    CANDevice_t sender;
+    CANDevice_t receiver;
+    uint8_t motorID;
+    bool switchStatus;
+    bool failure;
+} CANMotorPacket_LimitSwitchAck_Decoded_t;
+
+/**
+ * Decodes a limit-switch acknowledgment.
+ * Caller must validate the packet first.
+ */
+inline static CANMotorPacket_LimitSwitchAck_Decoded_t
+CANMotorPacket_LimitSwitchAck_Decode(
+    const CANPacket_t *packet
+) {
+    return (CANMotorPacket_LimitSwitchAck_Decoded_t){
+        .sender = (CANDevice_t){
+            .deviceUUID = packet->senderUUID
+        },
+        .receiver = packet->device,
+        .motorID = packet->contents[0],
+        .switchStatus = (bool)packet->contents[1],
+        .failure = (bool)packet->contents[2]
+    };
+}
+
+
+inline static bool CANMotorPacket_LimitSwitchAck_IsValid(
+    const CANPacket_t *packet
+) {
+    return packet != NULL &&
+           packet->command == CAN_COMMAND_ID__LIMIT_SWITCH_ACK &&
+           packet->contentsLength == 3 &&
+           packet->contents[1] <= 1 &&
+           packet->contents[2] <= 1;
+}
+
+
