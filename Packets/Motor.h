@@ -171,39 +171,111 @@ inline static CANPacket_t CANMotorPacket_BLDC_DirectReadResult(CANDevice_t sende
 }
 
 /**
- * Constructs a packet to request encoder estimates from the device
- * encoderID is the encoder to read from
- *
- * Implies a response in the form of CANMotorPacket_BLDC_EncoderEstimates
- */
-inline static CANPacket_t CANMotorPacket_BLDC_GetEncoderEstimates(CANDevice_t sender, CANDevice_t device, uint8_t encoderID) {
-    return (CANPacket_t){
-        .device = device,
-        .contentsLength = 1,
-        .command = CAN_ACK(CAN_COMMAND_ID__BLDC_ENCODER_ESTIMATE_GET),
-        .senderUUID = ((CANDeviceUUID_t)sender.deviceUUID),
-        .contents = {encoderID}
-    };
+ * Which measurments to stream. Packs into one byte, bit 0 first.
+ * raw
+ * abs_pos: absolute angle
+ * rel_pos: quadrature ticks or hall counts
+ * velocity: velocity of the sensor this board is using
+*/
+typedef struct {
+    uint8_t raw;
+    uint8_t abs_pos;
+    uint8_t rel_pos;
+    uint8_t velocity;
+} BLDC_EncoderSelect_t;
+
+inline static uint8_t BLDC_EncoderSelect_Pack(BLDC_EncoderSelect_t select) {
+    return (uint8_t)(
+        ((select.raw ? 1u : 0u) << 0) |
+        ((select.abs_pos? 1u : 0u) << 1) |
+        ((select.rel_pos? 1u : 0u) << 2) |
+        ((select.velocity ? 1u : 0u) << 3));
 }
 
 /**
- * Constructs a packet containing encoder estimates from a given encoder
- * Sent as a response to CANMotorPacket_BLDC_GetEncoderEstimates
- *
- * position should be in units of rev
- * velocity should be in units of rev/s
+ * Turns streaming on or off for the selected measurements.
+ * state nonzero: firmware sends EncoderEstimates for each set field.
+ * state zero: firmware stops those fields. Cleared fields are left as they were.
  */
-inline static CANPacket_t CANMotorPacket_BLDC_EncoderEstimates(CANDevice_t sender, CANDevice_t device, float position, float velocity) {
+inline static CANPacket_t CANMotorPacket_BLDC_GetEncoderEstimates(CANDevice_t sender, CANDevice_t device, BLDC_EncoderSelect_t encoderID, bool state) {
+    return (CANPacket_t) {
+        .device = device,
+        .contentsLength = 2,
+        .command = CAN_COMMAND_ID__BLDC_ENCODER_ESTIMATE_GET,
+        .senderUUID = ((CANDeviceUUID_t)sender.deviceUUID),
+        .contents = {BLDC_EncoderSelect_Pack(encoderID), (uint8_t)(state ? 1 : 0)}
+    };
+}
+
+// /**
+//  * Constructs a packet to request encoder estimates from the device
+//  * encoderID is the encoder to read from
+//  *
+//  * Implies a response in the form of CANMotorPacket_BLDC_EncoderEstimates
+//  */
+// inline static CANPacket_t CANMotorPacket_BLDC_GetEncoderEstimates(CANDevice_t sender, CANDevice_t device, uint8_t encoderID) {
+//     return (CANPacket_t){
+//         .device = device,
+//         .contentsLength = 1,
+//         .command = CAN_ACK(CAN_COMMAND_ID__BLDC_ENCODER_ESTIMATE_GET),
+//         .senderUUID = ((CANDeviceUUID_t)sender.deviceUUID),
+//         .contents = {encoderID}
+//     };
+// }
+
+SMALL_ENUM {
+    BLDC_ENCODER_ID_RAW = 0,
+    BLDC_ENCODER_ID_ABS_POS = 1,
+    BLDC_ENCODER_ID_REL_POS = 2,
+    BLDC_ENCODER_ID_VELOCITY = 3
+} BLDC_EncoderID_t;
+
+/**
+ * One measurement. Read the member that matches encoderID.
+ * abs_pos is revolutions. rel_pos is ticks. velocity is rev/s.
+ */
+typedef union {
+    uint32_t raw;
+    float abs_pos;
+    int32_t rel_pos;
+    float velocity;
+    uint32_t bits;
+} BLDC_EncoderEstimateData_t;
+
+/**
+ * One encoder measurement. encoderID is a BLDC_EncoderID_t.
+ * Firmware sends one of these per enabled field while streaming is on.
+ */
+inline static CANPacket_t CANMotorPacket_BLDC_EncoderEstimates(CANDevice_t sender, CANDevice_t device, uint8_t encoderID, BLDC_EncoderEstimateData_t data) {
     CANPacket_t result = {
         .device = device,
-        .contentsLength = 6,
+        .contentsLength = 5,
         .command = CAN_COMMAND_ID__BLDC_ENCODER_ESTIMATE,
         .senderUUID = ((CANDeviceUUID_t)sender.deviceUUID)
     };
-    CANStoreBFloat24(result.contents + 0, position);
-    CANStoreBFloat24(result.contents + 3, velocity);
+    result.contents[0] = encoderID;
+    CANStoreUInt32(result.contents + 1, data.bits);
     return result;
 }
+
+// /**
+//  * Constructs a packet containing encoder estimates from a given encoder
+//  * Sent as a response to CANMotorPacket_BLDC_GetEncoderEstimates
+//  *
+//  * position should be in units of rev
+//  * velocity should be in units of rev/s
+//  */
+// inline static CANPacket_t CANMotorPacket_BLDC_EncoderEstimates(CANDevice_t sender, CANDevice_t device, float position, float velocity) {
+//     CANPacket_t result = {
+//         .device = device,
+//         .contentsLength = 6,
+//         .command = CAN_COMMAND_ID__BLDC_ENCODER_ESTIMATE,
+//         .senderUUID = ((CANDeviceUUID_t)sender.deviceUUID)
+//     };
+//     CANStoreBFloat24(result.contents + 0, position);
+//     CANStoreBFloat24(result.contents + 3, velocity);
+//     return result;
+// }
 
 #define BLDC_AXIS_UNDEFINED                         0
 #define BLDC_AXIS_IDLE                              1
