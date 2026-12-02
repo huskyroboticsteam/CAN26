@@ -91,22 +91,40 @@ messages:
       - { name: value,      start: 32, size: 32, type: uint }
 
   - name: CANMotorPacket_BLDC_GetEncoderEstimates
-    comment: Request encoder estimates from the device. Response is CANMotorPacket_BLDC_EncoderEstimates
+    comment: Spam toggle. Firmware streams EncoderEstimates for each selected field while state is 1.
     commandId: 13
-    ack: true
     signals:
       - { name: command,    start: 0,  size: 8, type: uint }
       - { name: senderUuid, start: 8,  size: 8, type: uint, max: 127 }
-      - { name: encoderId,  start: 16, size: 8, type: uint }
+      - { name: encoderId,  start: 16, size: 8, type: uint, comment: "bit0 raw, bit1 abs_pos, bit2 rel_pos, bit3 velocity" }
+      - { name: state,      start: 24, size: 8, type: uint, comment: "1 enables the set bits, 0 stops them" }
 
   - name: CANMotorPacket_BLDC_EncoderEstimates
-    comment: Encoder estimates from a given encoder, sent as a response to CANMotorPacket_BLDC_GetEncoderEstimates
+    comment: One measurement. encoderId selects which value is in data.
     commandId: 14
     signals:
       - { name: command,    start: 0,  size: 8,  type: uint }
       - { name: senderUuid, start: 8,  size: 8,  type: uint, max: 127 }
-      - { name: position,   start: 16, size: 24, type: float, comment: "Units of rev" }
-      - { name: velocity,   start: 40, size: 24, type: float, comment: "Units of rev/s" }
+      - { name: encoderId,  start: 16, size: 8,  type: uint, comment: "0 raw, 1 abs_pos, 2 rel_pos, 3 velocity" }
+      - { name: data,       start: 24, size: 32, type: uint, comment: "raw uint32; abs_pos float rev; rel_pos int32 ticks; velocity float rev/s" }
+
+  # - name: CANMotorPacket_BLDC_GetEncoderEstimates
+  #   comment: Request encoder estimates from the device. Response is CANMotorPacket_BLDC_EncoderEstimates
+  #   commandId: 13
+  #   ack: true
+  #   signals:
+  #     - { name: command,    start: 0,  size: 8, type: uint }
+  #     - { name: senderUuid, start: 8,  size: 8, type: uint, max: 127 }
+  #     - { name: encoderId,  start: 16, size: 8, type: uint }
+
+  # - name: CANMotorPacket_BLDC_EncoderEstimates
+  #   comment: Encoder estimates from a given encoder, sent as a response to CANMotorPacket_BLDC_GetEncoderEstimates
+  #   commandId: 14
+  #   signals:
+  #     - { name: command,    start: 0,  size: 8,  type: uint }
+  #     - { name: senderUuid, start: 8,  size: 8,  type: uint, max: 127 }
+  #     - { name: position,   start: 16, size: 24, type: float, comment: "Units of rev" }
+  #     - { name: velocity,   start: 40, size: 24, type: float, comment: "Units of rev/s" }
 
   - name: CANMotorPacket_BLDC_SetAxisState
     comment: Set the axis state of an ODrive BLDC

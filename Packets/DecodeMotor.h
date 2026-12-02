@@ -195,44 +195,75 @@ CANMotorPacket_BLDC_DirectReadResult_Decode(const CANPacket_t *packet) {
 typedef struct {
     CANDevice_t sender;
     CANDevice_t receiver;
-    uint8_t encoderID;
+    BLDC_EncoderSelect_t encoderID;
+    bool state;
 } CANMotorPacket_BLDC_GetEncoderEstimates_Decoded_t;
 
 /**
- * Decodes an encoder value request packet into the sender and encoderID
- * Note that this the request to read the encoder estimates, not the response
+ * Decodes an stream toggle into the selected measurements and enable state.
+ * This is the request, not a measurment.
  */
 inline static CANMotorPacket_BLDC_GetEncoderEstimates_Decoded_t
 CANMotorPacket_BLDC_GetEncoderEstimates_Decode(const CANPacket_t *packet) {
-    return (CANMotorPacket_BLDC_GetEncoderEstimates_Decoded_t){
+    uint8_t packed = packet->contents[0];
+    BLDC_EncoderSelect_t select;
+    select.raw = (uint8_t)((packed >> 0) & 1u);
+    select.abs_pos = (uint8_t)((packed >> 1) & 1u);
+    select.rel_pos = (uint8_t)((packed >> 2) & 1u);
+    select.velocity = (uint8_t)((packed >> 3) & 1u);
+    return (CANMotorPacket_BLDC_GetEncoderEstimates_Decoded_t) {
         .sender = (CANDevice_t){.deviceUUID = packet->senderUUID},
         .receiver = packet->device,
-        .encoderID = packet->contents[0]
+        .encoderID = select,
+        .state = (bool)packet->contents[1]
     };
 }
 
 typedef struct {
     CANDevice_t sender;
     CANDevice_t receiver;
-    float position;
-    float velocity;
+    uint8_t encoderID;
+    BLDC_EncoderEstimateData_t data;
 } CANMotorPacket_BLDC_EncoderEstimates_Decoded_t;
 
 /**
- * Decodes an encoder estimates packet into the sender, position, and velocity
- * These are the encoder estimates from the encoder
+ * Decodes one encoder measurement.
+ * encoderID selects which member of data is meaningful.
  */
 inline static CANMotorPacket_BLDC_EncoderEstimates_Decoded_t
 CANMotorPacket_BLDC_EncoderEstimates_Decode(const CANPacket_t *packet) {
-    float position = CANLoadBFloat24(packet->contents + 0);
-    float velocity = CANLoadBFloat24(packet->contents + 3);
+    BLDC_EncoderEstimateData_t data;
+    data.bits = CANLoadUInt32(packet->contents + 1);
     return (CANMotorPacket_BLDC_EncoderEstimates_Decoded_t){
         .sender = (CANDevice_t){.deviceUUID = packet->senderUUID},
         .receiver = packet->device,
-        .position = position,
-        .velocity = velocity
+        .encoderID = packet->contents[0],
+        .data = data
     };
 }
+
+// typedef struct {
+//     CANDevice_t sender;
+//     CANDevice_t receiver;
+//     float position;
+//     float velocity;
+// } CANMotorPacket_BLDC_EncoderEstimates_Decoded_t;
+
+// /**
+//  * Decodes an encoder estimates packet into the sender, position, and velocity
+//  * These are the encoder estimates from the encoder
+//  */
+// inline static CANMotorPacket_BLDC_EncoderEstimates_Decoded_t
+// CANMotorPacket_BLDC_EncoderEstimates_Decode(const CANPacket_t *packet) {
+//     float position = CANLoadBFloat24(packet->contents + 0);
+//     float velocity = CANLoadBFloat24(packet->contents + 3);
+//     return (CANMotorPacket_BLDC_EncoderEstimates_Decoded_t){
+//         .sender = (CANDevice_t){.deviceUUID = packet->senderUUID},
+//         .receiver = packet->device,
+//         .position = position,
+//         .velocity = velocity
+//     };
+// }
 
 typedef struct {
     CANDevice_t sender;
