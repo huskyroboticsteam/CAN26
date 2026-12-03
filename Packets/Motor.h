@@ -298,7 +298,7 @@ inline static CANPacket_t CANMotorPacket_ReadEncoderValue(CANDevice_t sender, CA
     };
     uint8_t types_u8;
     memcpy(&types_u8, &types, sizeof(uint8_t));
-    result.contents[1] = types_u8 & 0xF | spam << 4;
+    result.contents[1] = (types_u8 & 0xF) | spam << 4;
     return result;
 }
 
