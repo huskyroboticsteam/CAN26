@@ -111,6 +111,7 @@ inline static CANPacket_t CANMotorPacket_BLDC_ConfigWrite(CANDevice_t sender, CA
     };
     CANStoreUInt16(result.contents + 0, configID);
     CANStoreUInt32(result.contents + 2, value.i);
+    return result;
 }
 
 /**
@@ -134,7 +135,7 @@ inline static CANPacket_t CANMotorPacket_BLDC_ConfigRead(CANDevice_t sender, CAN
  * Contains the value of the config option that the read was requested from, as well as which config it is
  * The configID is sent to ensure ordering in case multiple requests were sent back to back
  */
-inline static CANPacket_t CANMotorPacket_BLDC_ConfigReadResult(CANDevice_t sender, CANDevice_t device, uint16_t configID, CANFloatInt_Tag_t type, CANFloatInt_t value) {
+inline static CANPacket_t CANMotorPacket_BLDC_ConfigReadResult(CANDevice_t sender, CANDevice_t device, uint16_t configID, CANFloatInt_t value) {
     CANPacket_t result = {
         .device = device,
         .contentsLength = 6,
@@ -254,12 +255,9 @@ typedef struct {
     uint8_t velocity : 1; // Available on all
 } CANEncoderTypeBitfield_t;
 
-SMALL_ENUM {
-} CANEncoderType_t;
-
 // Tagged union of type and value
 typedef struct {
-    SMALL_ENUM {
+    enum {
         CAN_ENCODER_RAW,     // uint32
         CAN_ENCODER_ABS_POS, // float
         CAN_ENCODER_REL_POS, // float

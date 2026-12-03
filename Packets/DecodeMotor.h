@@ -152,7 +152,7 @@ typedef struct {
     CANDevice_t receiver;
     uint16_t configID;
     CANFloatInt_t value;
-} CANMotorPacket_BLDC_DirectReadResult_Decoded_t;
+} CANMotorPacket_BLDC_ConfigReadResult_Decoded_t;
 
 /**
  * Decodes a direct read result packet into the sender, endpointID, and value
@@ -300,7 +300,7 @@ inline static CANMotorPacket_EncoderValue_Decoded_t
 CANMotorPacket_EncoderValue_Decode(const CANPacket_t *packet) {
     CANEncoderValue_t result_val;
     result_val.type = packet->contents[1];
-    CANLoadUInt32(&result_val.raw, packet->contents + 2);
+    result_val.raw = CANLoadUInt32(packet->contents + 2);
     return (CANMotorPacket_EncoderValue_Decoded_t){
         .sender = (CANDevice_t){.deviceUUID = packet->senderUUID},
         .receiver = packet->device,
