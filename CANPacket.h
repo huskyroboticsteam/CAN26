@@ -97,6 +97,16 @@ typedef struct {
  * };
  */
 
+/**
+ * Type used to represent either a float or uint32_t
+ * This is only 4 bytes in size
+ * Note that there is no way to know whether it is holding a float or int, implied by usage
+ */
+typedef union {
+    uint32_t i;
+    float f;
+} CANFloatInt_t;
+
 // Functions for retrieving packet components
 
 /**
