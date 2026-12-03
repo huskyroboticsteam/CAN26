@@ -106,7 +106,7 @@ inline static CANPacket_t CANMotorPacket_BLDC_ConfigWrite(CANDevice_t sender, CA
     CANPacket_t result = {
         .device = device,
         .contentsLength = 6,
-        .command = CAN_COMMAND_ID__BLDC_CONFIG_WRITE,
+        .command = CAN_ACK(CAN_COMMAND_ID__BLDC_CONFIG_WRITE),
         .senderUUID = ((CANDeviceUUID_t)sender.deviceUUID)
     };
     CANStoreUInt16(result.contents + 0, configID);
@@ -292,7 +292,7 @@ inline static CANPacket_t CANMotorPacket_ReadEncoderValue(CANDevice_t sender, CA
     CANPacket_t result = {
         .device = device,
         .contentsLength = 2,
-        .command = CAN_COMMAND_ID__ENCODER_VALUE_GET,
+        .command = CAN_ACK(CAN_COMMAND_ID__ENCODER_VALUE_GET),
         .senderUUID = ((CANDeviceUUID_t)sender.deviceUUID),
         .contents = {encoderID}
     };
