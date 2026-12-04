@@ -4,7 +4,7 @@
 #define CAN_UUID_JETSON                ((CANDeviceUUID_t)0x01)
 
 // Power Distro / Battery Management Boards
-#define CAN_UUID_POWER_DISTRO          ((CANDeviceUUID_t)0x20)
+#define CAN_UUID_POWER_DISTRO          ((CANDeviceUUID_t)0x22)
 
 // BLDCs
 #define CAN_UUID_BLDC_FRONT_TIRE_LEFT  ((CANDeviceUUID_t)0x30)
