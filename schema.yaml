@@ -3,6 +3,7 @@
 # YAML keys, where those marked ? are optional:
 # - name: Name of packet
 #   comment?: Human-readable description of packet
+#   commandId: command ID of packet
 #   ack?: True if this packet sets the acknowledgment bit. Default: false
 #   highPriority?: True if this packet sets the priority bit. Default: false
 #   signals: Array of packet fields
@@ -16,12 +17,13 @@
 #       }
 ---
 
-version: 0.0.0
+version: 1.0.0
 messages:
   # Motor -------------------------------------------------------------------------------------------------------------
   - name: CANMotorPacket_LimitSwitchAlert
     comment: Send an update from a limit switch
     commandId: 5
+    ack: true
     signals:
       - { name: command,      start: 0,  size: 8, type: uint }
       - { name: senderUuid,   start: 8,  size: 8, type: uint, max: 127 }
@@ -36,7 +38,7 @@ messages:
       - { name: senderUuid,   start: 8,  size: 8, type: uint, max: 127 }
       - { name: numRevolutions, start: 16, size: 32, type: float, comment: "Positive: CW; Negative: CCW" }
 
-  - name: CANMotorPacket_BLDC_SetInputMode
+  - name: CANMotorPacket_BLDC_SetInputMode_ODrive
     comment: Set the control mode and input mode of the BLDC motor
     commandId: 7
     signals:
@@ -46,52 +48,58 @@ messages:
       - { name: inputMode,   start: 24, size: 8, type: uint }
 
   - name: CANMotorPacket_BLDC_SetInputPosition
-    comment: Set the destination position and feed forward velocity of the BLDC motor. Motor should already be in position control mode.
+    comment: Set the destination position of the BLDC motor
     commandId: 8
     signals:
       - { name: command,             start: 0,  size: 8,  type: uint }
       - { name: senderUuid,          start: 8,  size: 8,  type: uint, max: 127 }
       - { name: position,            start: 16, size: 32, type: float, comment: "Units of rev" }
-      - { name: feedForwardVelocity, start: 48, size: 16, type: uint, comment: "Units of 0.001 rev/s" }
 
   - name: CANMotorPacket_BLDC_SetInputVelocity
-    comment: Set the destination velocity and feed forward torque of the BLDC motor. Motor should already be in velocity control mode.
+    comment: Set the destination velocity of the BLDC motor
     commandId: 9
     signals:
       - { name: command,           start: 0,  size: 8,  type: uint }
       - { name: senderUuid,        start: 8,  size: 8,  type: uint, max: 127 }
       - { name: velocity,          start: 16, size: 32, type: float, comment: "Units of rev/s" }
-      - { name: feedForwardTorque, start: 48, size: 16, type: float, comment: "Units of Nm" }
 
-  - name: CANMotorPacket_BLDC_DirectWrite
-    comment: Directly write to ODrive registers, setting the endpointId to the given value
-    commandId: 10
+  - name: CANMotorPacket_BLDC_SetIdle
+    comment: Put the BLDC motor into the idle state.
+    commandId: 27
     signals:
       - { name: command,    start: 0,  size: 8,  type: uint }
       - { name: senderUuid, start: 8,  size: 8,  type: uint, max: 127 }
-      - { name: endpointId, start: 16, size: 16, type: uint }
+
+  - name: CANMotorPacket_BLDC_ConfigWrite
+    comment: Write to config registers, setting the given option given by configID to value
+    commandId: 10
+    ack: true
+    signals:
+      - { name: command,    start: 0,  size: 8,  type: uint }
+      - { name: senderUuid, start: 8,  size: 8,  type: uint, max: 127 }
+      - { name: configId,   start: 16, size: 16, type: uint }
       - { name: value,      start: 32, size: 32, type: uint }
 
-  - name: CANMotorPacket_BLDC_DirectRead
-    comment: Request to directly read an ODrive register. Response is CANMotorPacket_BLDC_DirectReadResult
+  - name: CANMotorPacket_BLDC_ConfigRead
+    comment: Request to directly read a register. Response is CANMotorPacket_BLDC_ConfigReadResult
     commandId: 11
     ack: true
     signals:
       - { name: command,    start: 0,  size: 8,  type: uint }
       - { name: senderUuid, start: 8,  size: 8,  type: uint, max: 127 }
-      - { name: endpointId, start: 16, size: 16, type: uint }
+      - { name: configId,   start: 16, size: 16, type: uint }
 
-  - name: CANMotorPacket_BLDC_DirectReadResult
-    comment: Response to CANMotorPacket_BLDC_DirectRead. Contains the register value and the endpoint it was read from (to keep ordering if responses get reordered)
+  - name: CANMotorPacket_BLDC_ConfigReadResult
+    comment: Response to CANMotorPacket_BLDC_ConfigRead. Contains the register value and the configId it was read from (to keep ordering if responses get reordered)
     commandId: 12
     signals:
       - { name: command,    start: 0,  size: 8,  type: uint }
       - { name: senderUuid, start: 8,  size: 8,  type: uint, max: 127 }
-      - { name: endpointId, start: 16, size: 16, type: uint }
+      - { name: configId,   start: 16, size: 16, type: uint }
       - { name: value,      start: 32, size: 32, type: uint }
 
-  - name: CANMotorPacket_BLDC_GetEncoderEstimates
-    comment: Request encoder estimates from the device. Response is CANMotorPacket_BLDC_EncoderEstimates
+  - name: CANMotorPacket_BLDC_GetEncoderEstimates_ODrive
+    comment: Request encoder estimates from the device. Response is CANMotorPacket_BLDC_EncoderEstimates_ODrive
     commandId: 13
     ack: true
     signals:
@@ -99,8 +107,8 @@ messages:
       - { name: senderUuid, start: 8,  size: 8, type: uint, max: 127 }
       - { name: encoderId,  start: 16, size: 8, type: uint }
 
-  - name: CANMotorPacket_BLDC_EncoderEstimates
-    comment: Encoder estimates from a given encoder, sent as a response to CANMotorPacket_BLDC_GetEncoderEstimates
+  - name: CANMotorPacket_BLDC_EncoderEstimates_ODrive
+    comment: Encoder estimates from a given encoder, sent as a response to CANMotorPacket_BLDC_GetEncoderEstimates_ODrive
     commandId: 14
     signals:
       - { name: command,    start: 0,  size: 8,  type: uint }
@@ -108,13 +116,34 @@ messages:
       - { name: position,   start: 16, size: 24, type: float, comment: "Units of rev" }
       - { name: velocity,   start: 40, size: 24, type: float, comment: "Units of rev/s" }
 
-  - name: CANMotorPacket_BLDC_SetAxisState
+  - name: CANMotorPacket_BLDC_SetAxisState_ODrive
     comment: Set the axis state of an ODrive BLDC
     commandId: 17
     signals:
       - { name: command,    start: 0,  size: 8,  type: uint }
       - { name: senderUuid, start: 8,  size: 8,  type: uint, max: 127 }
       - { name: axisState,  start: 16, size: 32, type: uint, comment: "One of the BLDC_AXIS_ macros" }
+
+  - name: CANMotorPacket_ReadEncoderValue
+    comment: Request to read the value of an encoder
+    commandId: 28
+    ack: true
+    signals:
+      - { name: command,    start: 0,  size: 8,  type: uint }
+      - { name: senderUuid, start: 8,  size: 8,  type: uint, max: 127 }
+      - { name: encoderId,  start: 16, size: 8,  type: uint }
+      - { name: spam,       start: 27, size: 1,  type: bool }
+      - { name: types,      start: 28, size: 4,  type: uint }
+
+  - name: CANMotorPacket_EncoderValue
+    comment: The response to CANMotorPacket_ReadEncoderValue. Sent continuously in spam mode
+    commandId: 45
+    signals:
+      - { name: command,    start: 0,  size: 8,  type: uint }
+      - { name: senderUuid, start: 8,  size: 8,  type: uint, max: 127 }
+      - { name: encoderId,  start: 16, size: 8,  type: uint }
+      - { name: type,      start: 24, size: 8,  type: uint }
+      - { name: value,     start: 32, size: 32, type: uint }
 
   # Peripheral --------------------------------------------------------------------------------------------------------
   - name: CANPeripheralPacket_SetPWMDutyCycle
